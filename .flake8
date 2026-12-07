@@ -1,0 +1,6 @@
+[flake8]
+extend-exclude =
+    .venv,
+    .mypy_cache,
+    .pytest_cache,
+    *.egg-info

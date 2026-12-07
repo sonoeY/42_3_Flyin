@@ -1,0 +1,11 @@
+# Program cashe
+__pycache__/
+
+# Type-checking / testing caches
+.mypy_cache/
+
+# Virtual environments
+.venv/
+
+# utils for development
+tmp/
