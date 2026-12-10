@@ -1,0 +1,73 @@
+# Parser error cases based on tmp/fly-in_EN-JA.pdf, section VII.4.
+# This file intentionally contains multiple errors. A conforming parser stops
+# at the first error; isolate each case in an otherwise valid map to test it.
+#
+# For first-line and missing-hub cases, modify the valid declarations below.
+# nb_drones: 0, -1, 1.5, abc, or an absent value: not a positive integer.
+# Missing nb_drones or placing it after a hub: invalid first declaration.
+# Removing start_hub or end_hub: the required hub is missing.
+
+nb_drones: 2
+start_hub: start 0 0
+hub: waypoint1 1 0
+hub: waypoint2 2 0
+end_hub: goal 3 0
+connection: start-waypoint1
+connection: waypoint1-waypoint2
+connection: waypoint2-goal
+
+# Duplicate start and end hubs: exactly one of each is required.
+start_hub: another_start 0 1
+end_hub: another_goal 3 1
+
+# Duplicate zone names, including a collision with the start hub.
+hub: waypoint1 4 0
+hub: start 5 0
+
+# Zone names cannot contain dashes or spaces.
+hub: bad-name 6 0
+hub: bad name 7 0
+
+# Coordinates must both be integers and must both be present.
+hub: bad_x x 0
+hub: bad_y 0 1.5
+hub: missing_y 0
+
+# A zone type must be normal, blocked, restricted, or priority.
+hub: bad_zone 8 0 [zone=unknown]
+
+# Regular hub capacities must be positive integers.
+hub: zero_capacity 9 0 [max_drones=0]
+hub: negative_capacity 10 0 [max_drones=-1]
+hub: fractional_capacity 11 0 [max_drones=1.5]
+hub: text_capacity 12 0 [max_drones=many]
+
+# Malformed metadata blocks.
+hub: missing_bracket 13 0 [zone=normal
+hub: missing_equals 14 0 [zone normal]
+hub: missing_value 15 0 [zone=]
+
+# Both connection endpoints must already be defined.
+connection: start-undefined_hub
+connection: future_hub-goal
+hub: future_hub 16 0
+
+# An existing connection is duplicated in both directions.
+connection: start-waypoint1
+connection: waypoint1-start
+
+# Connection syntax requires two endpoints separated by a dash.
+connection: start
+connection: start-
+connection: -goal
+
+# Link capacities must be positive integers.
+connection: start-goal [max_link_capacity=0]
+connection: start-goal [max_link_capacity=-1]
+connection: start-goal [max_link_capacity=1.5]
+connection: start-goal [max_link_capacity=many]
+
+# Malformed connection metadata.
+connection: start-goal [max_link_capacity=2
+connection: start-goal [max_link_capacity 2]
+connection: start-goal [max_link_capacity=]
