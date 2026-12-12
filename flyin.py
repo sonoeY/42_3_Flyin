@@ -1,6 +1,8 @@
 import sys
-# from pathlib import Path
-from parse import Parse
+from pathlib import Path
+
+# 後々parse 内で行う。
+from parse import parse_map
 
 
 def main(argv: list[str]) -> int:
@@ -12,9 +14,9 @@ def main(argv: list[str]) -> int:
         return 1
     try:
         # parse and set map data
-        file = Parse(argv[1])
-        file.gen_mapdata()
-        # dataset :MAPDATA = file.gen_mapdata()
+        file_path = Path(argv[1])
+        # mapdata = parse_map(file_path) にしたい
+        parse_map(file_path)
 
         return 0
     except OSError as e:
