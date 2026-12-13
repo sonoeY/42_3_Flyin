@@ -7,8 +7,6 @@ from parse import parse_map
 
 def main(argv: list[str]) -> int:
 
-    print(len(argv))
-
     if (len(argv) != 2):
         print("Useage: uv run flyin.c <file>")
         return 1
