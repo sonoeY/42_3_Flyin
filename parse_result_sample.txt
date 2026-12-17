@@ -1,0 +1,26 @@
+uv run flyin.py maps/easy/01_linear_path.txt
+
+nb_drones=2
+
+start=Zone(zone_name='start', coordinate=(0, 0), zone_type=<ZoneType.NORMAL: 'normal'>, color='green', max_drones=1)
+end=Zone(zone_name='goal', coordinate=(3, 0), zone_type=<ZoneType.NORMAL: 'normal'>, color='red', max_drones=1)
+
+hubs=[
+	Zone(zone_name='waypoint1', coordinate=(1, 0), zone_type=<ZoneType.NORMAL: 'normal'>, color='blue', max_drones=1),
+	Zone(zone_name='waypoint2', coordinate=(2, 0), zone_type=<ZoneType.NORMAL: 'normal'>, color='blue', max_drones=1)
+	]
+
+connections=[
+	Connection(
+		zone1=Zone(zone_name='start', coordinate=(0, 0), zone_type=<ZoneType.NORMAL: 'normal'>, color='green', max_drones=1),
+		zone2=Zone(zone_name='waypoint1', coordinate=(1, 0), zone_type=<ZoneType.NORMAL: 'normal'>, color='blue', max_drones=1),
+		max_link_capacity=1),
+	Connection(
+		zone1=Zone(zone_name='waypoint1', coordinate=(1, 0), zone_type=<ZoneType.NORMAL: 'normal'>, color='blue', max_drones=1),
+		zone2=Zone(zone_name='waypoint2', coordinate=(2, 0), zone_type=<ZoneType.NORMAL: 'normal'>, color='blue', max_drones=1),
+		max_link_capacity=1),
+	Connection(
+		zone1=Zone(zone_name='waypoint2', coordinate=(2, 0), zone_type=<ZoneType.NORMAL: 'normal'>, color='blue', max_drones=1),
+		zone2=Zone(zone_name='goal', coordinate=(3, 0), zone_type=<ZoneType.NORMAL: 'normal'>, color='red', max_drones=1),
+		max_link_capacity=1)
+	]

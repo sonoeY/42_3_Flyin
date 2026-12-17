@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 # 後々parse 内で行う。
-from parse import parse_map
+from parser import MapParser
 
 
 def main(argv: list[str]) -> int:
@@ -13,8 +13,10 @@ def main(argv: list[str]) -> int:
     try:
         # parse and set map data
         file_path = Path(argv[1])
-        # mapdata = parse_map(file_path) にしたい
-        parse_map(file_path)
+        map_parser = MapParser(file_path)
+        map_data = map_parser.parse()
+
+        print(f"{map_data}")
 
         return 0
     except OSError as e:
