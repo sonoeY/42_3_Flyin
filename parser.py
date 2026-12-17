@@ -1,8 +1,8 @@
 from pathlib import Path
 from exceptions import ParseError
 from enum import Enum
-# from typing import TypeAlias
 from pydantic import BaseModel, Field
+# from typing import TypeAlias
 # from pydantic import BaseModel, Field, field_validator, model_validator
 
 
@@ -20,9 +20,6 @@ class Zone(BaseModel):
     zone_type: ZoneType = Field(default=ZoneType.NORMAL)
     color: str | None = None
     max_drones: int = Field(default=1, ge=1)
-
-    # @model_validator(mode="before")
-    # ハイフン・空白を含んでる？
 
     # @model_validator(mode="before")
     # 開始・終了ゾーンのdrone数 = int最大値
