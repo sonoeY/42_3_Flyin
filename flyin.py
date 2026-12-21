@@ -6,6 +6,15 @@ from parser import MapParser
 
 
 def main(argv: list[str]) -> int:
+    """
+    Parse the map file specified on the command line.
+
+    Args:
+        argv: Command-line arguments, including the program name.
+
+    Returns:
+        0 on success, or 1 if arguments or parsing fail.
+    """
 
     if (len(argv) != 2):
         print("Useage: uv run flyin.c <file>")
