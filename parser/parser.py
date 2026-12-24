@@ -1,55 +1,13 @@
+#!/usr/bin/env python3
+
 from pathlib import Path
+from typing import TypeAlias
 from exceptions import ParseError
-from enum import Enum
-from pydantic import BaseModel, Field
-# from typing import TypeAlias
-# from pydantic import BaseModel, Field, field_validator, model_validator
+from .pydantic_model import MapData, ZoneType, Zone, Connection
+
+ZonePair: TypeAlias = tuple[Zone, Zone]
 
 
-# -------------------------pydantic models-----------------------
-class ZoneType(Enum):
-    """Define the supported zone types."""
-    NORMAL = "normal"
-    BLOCKED = "blocked"
-    RESTRICTED = "restricted"
-    PRIORITY = "priority"
-
-
-class Zone(BaseModel):
-    """Represent a zone name, coordinate, type, color, and its capacity."""
-    zone_name: str
-    coordinate: tuple[int, int]
-    zone_type: ZoneType = Field(default=ZoneType.NORMAL)
-    color: str | None = None
-    max_drones: int = Field(default=1, ge=1)
-
-    # @model_validator(mode="before")
-    # 開始・終了ゾーンのdrone数 = int最大値
-
-
-class Connection(BaseModel):
-    """Represent a connection between two zones and its capacity."""
-    zone1: Zone
-    zone2: Zone
-    max_link_capacity: int = Field(default=1, ge=1)
-
-
-class MapData(BaseModel):
-    """Store the parsed drone count, zones, and connections."""
-    nb_drones: int = Field(ge=1)
-    start: Zone
-    end: Zone
-    hubs: list[Zone] = Field(default_factory=list)
-    connections: list[Connection] = Field(default_factory=list)
-
-    # @model_validator(mode="after")
-    # connection: a-b / b-a を含む接続の重複チェック
-
-    # @model_validator(mode="after")
-    # ゾーン名の重複してる？
-
-
-# ----------------------------parser----------------------------------
 class MapParser:
     """Parse a map file into zones, connections, and map data."""
 
@@ -71,6 +29,7 @@ class MapParser:
         self.connections: list[Connection] = []
 
         self.zones_dict: dict[str, Zone] = {}
+        self.connections_list: list[ZonePair] = []
 
     # def parse(self) -> None:
     def parse(self) -> MapData:
@@ -90,10 +49,12 @@ class MapParser:
                 for line in f:
                     self.line_num += 1
 
-                    # skip (newline) or (line start with "#")
-                    line = line.strip()
                     if line.startswith("#"):
                         continue
+                    elif "#" in line:
+                        line = line.split("#")[0]
+                    # space再検討する
+                    line = line.strip()
 
                     if self.first_noncomment_line:
                         if not line.startswith("nb_drones"):
@@ -103,34 +64,20 @@ class MapParser:
                     if not line:
                         continue
 
-                    # check if line has　separator":"
                     if ":" not in line:
-                        raise ParseError(f"line {self.line_num}: separator ':' is missing")
+                        raise ParseError(f"line {self.line_num}: ':' is missing after prefix")
+                    elif line.count(":") > 1:
+                        raise ParseError(f"line {self.line_num}: ':' used more than once")
                     prefix, value, metadata = self._split_line(line)
+                    if not prefix or not value:
+                        raise ParseError(f"line {self.line_num}: line shoud have '<prefix>: <data>'")
 
                     if prefix == "nb_drones":
-                        self.nb_drones = value
+                        self.nb_drones = self._set_nb_drones(prefix, value)
                         continue
 
                     elif prefix in ["start_hub", "end_hub", "hub"]:
-                        if prefix == "start_hub" and not self.start:
-                            self.start = self._set_zone_data(value, metadata)
-                            if self.start.zone_name in self.zones_dict:
-                                raise ParseError(f"line {self.line_num}: '{self.start.zone_name}' is already exist")
-                            self.zones_dict[self.start.zone_name] = self.start
-                        elif prefix == "end_hub" and not self.end:
-                            self.end = self._set_zone_data(value, metadata)
-                            if self.end.zone_name in self.zones_dict:
-                                raise ParseError(f"line {self.line_num}: '{self.end.zone_name}' is already exist")
-                            self.zones_dict[self.end.zone_name] = self.end
-                        elif prefix == "hub":
-                            new_hub = self._set_zone_data(value, metadata)
-                            self.hubs.append(new_hub)
-                            if new_hub.zone_name in self.zones_dict:
-                                raise ParseError(f"line {self.line_num}: '{new_hub.zone_name}' is already exist")
-                            self.zones_dict[new_hub.zone_name] = new_hub
-                        else:
-                            raise ParseError(f"line {self.line_num}: '{prefix}' is duplicated")
+                        self._set_zone_data(prefix, value, metadata)
                         continue
 
                     elif prefix == "connection":
@@ -143,11 +90,11 @@ class MapParser:
 
             # 必須のキーがあるかないか
             if not self.start:
-                raise ParseError(f"line {self.line_num}: 'start_hub' is not defined")
+                raise ParseError(f"line {self.line_num}: 'start_hub' is uninitialized")
             if not self.end:
-                raise ParseError(f"line {self.line_num}: 'end_hub' is not defined")
+                raise ParseError(f"line {self.line_num}: 'end_hub' is uninitialized")
             if not self.connections:
-                raise ParseError(f"line {self.line_num}: 'connections' are not defined")
+                raise ParseError(f"line {self.line_num}: 'connections' are uninitialized")
 
             return MapData.model_validate({
                 "nb_drones": self.nb_drones,
@@ -166,7 +113,41 @@ class MapParser:
         except Exception as e:
             raise ParseError(f"line {self.line_num}: could not parse {self.path}: {e}") from e
 
-    def _set_zone_data(self, value: str, metadata: str) -> Zone:
+    def _set_nb_drones(self, prefix: str, value: str) -> str:
+        if self.nb_drones:
+            raise ParseError(f"line {self.line_num}: '{prefix}' is duplicated")
+        try:
+            int_value = int(value)
+            # 数値の上限を設けるべきか
+            if int_value < 0:
+                raise ParseError(f"'{prefix}' should be positive integer")
+            return value
+        except ValueError as e:
+            raise ParseError(f"line {self.line_num}: {e}") from e
+        except Exception as e:
+            raise ParseError(f"line {self.line_num}: {e}") from e
+
+    def _set_zone_data(self, prefix: str, value: str, metadata: str) -> None:
+        if prefix == "start_hub" and not self.start:
+            self.start = self._gen_zone_data(value, metadata)
+            if self.start.zone_name in self.zones_dict:
+                raise ParseError(f"line {self.line_num}: '{self.start.zone_name}' is already exist")
+            self.zones_dict[self.start.zone_name] = self.start
+        elif prefix == "end_hub" and not self.end:
+            self.end = self._gen_zone_data(value, metadata)
+            if self.end.zone_name in self.zones_dict:
+                raise ParseError(f"line {self.line_num}: '{self.end.zone_name}' is already exist")
+            self.zones_dict[self.end.zone_name] = self.end
+        elif prefix == "hub":
+            new_hub = self._gen_zone_data(value, metadata)
+            self.hubs.append(new_hub)
+            if new_hub.zone_name in self.zones_dict:
+                raise ParseError(f"line {self.line_num}: '{new_hub.zone_name}' is already exist")
+            self.zones_dict[new_hub.zone_name] = new_hub
+        else:
+            raise ParseError(f"line {self.line_num}: '{prefix}' is duplicated")
+
+    def _gen_zone_data(self, value: str, metadata: str) -> Zone:
         """
         Build a zone from its definition and metadata.
 
@@ -185,7 +166,7 @@ class MapParser:
         if value:
             zone_data = value.split()
         if not value or not (len(zone_data) == 3) or "" in zone_data:
-            raise ParseError(f"line {self.line_num}: hub data sould be '<prefix>: <zone_name> <x> <y>'")
+            raise ParseError(f"line {self.line_num}: invalid format use following input format '<prefix>: <zone_name> <x> <y>'")
         elif '-' in zone_data[0]:
             raise ParseError(f"line {self.line_num}: cannot use '-' for zone_name")
         zone_name, x, y = zone_data[:3]
@@ -223,20 +204,25 @@ class MapParser:
             raise ParseError(f"line {self.line_num}: '-' is missing")
         if not value.count("-") == 1:
             raise ParseError(f"line {self.line_num}: '-' found more than one time")
-        zone1_name, zone2_name = value.split("-")
-        if not zone1_name.strip() or not zone2_name.strip():
+        zones = value.split("-")
+        if not zones[0].strip() or not zones[1].strip():
             raise ParseError(f"line {self.line_num}: zone is empty")
-        if zone1_name[-1].isspace() or zone2_name[0].isspace():
+        if zones[0][-1].isspace() or zones[1][0].isspace():
             raise ParseError(f"line {self.line_num}: found extra spaces around '-'")
-        if zone1_name not in self.zones_dict or zone2_name not in self.zones_dict:
-            raise ParseError(f"line {self.line_num}:found undefined zone name")
+        if zones[0] not in self.zones_dict or zones[1] not in self.zones_dict:
+            raise ParseError(f"line {self.line_num}: found uninitialized zone name")
+        zones.sort()
+        new_pair = (zones[0], zones[1])
+        if new_pair in self.connections_list:
+            raise ParseError(f"line {self.line_num}: found duplicate connection")
+        self.connections_list.append(new_pair)
 
         if metadata:
             meta_dict = self._split_metadata(meta_dict, metadata, "connection")
 
         return Connection.model_validate({
-                "zone1": self.zones_dict[zone1_name],
-                "zone2": self.zones_dict[zone2_name],
+                "zone1": self.zones_dict[zones[0]],
+                "zone2": self.zones_dict[zones[1]],
                 "max_link_capacity": meta_dict.get("max_link_capacity", 1)
             })
 

@@ -1,7 +1,7 @@
+#!/usr/bin/env python3
+
 import sys
 from pathlib import Path
-
-# 後々parse 内で行う。
 from parser import MapParser
 
 
@@ -25,7 +25,8 @@ def main(argv: list[str]) -> int:
         map_parser = MapParser(file_path)
         map_data = map_parser.parse()
 
-        print(f"{map_data}")
+        # print(f"{map_data}")
+        # print("OK")
 
         return 0
     except OSError as e:

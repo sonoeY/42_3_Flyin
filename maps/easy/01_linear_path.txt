@@ -1,11 +1,17 @@
 # Easy Level 1: Simple linear path
-nb_drones: 2
+# nb_droneの重複
+nb_drones: 2 #lsplitで切り離した。
+# nb_drones: 3 #lsplitで切り離した。
+# connection: waypoint1-waypoint2
 
 start_hub: start 0 0 [color=green]
+#start_hub: start 0 0 [color=green]
 hub: waypoint1 1 0 [color=blue]
 hub: waypoint2 2 0 [color=blue]
 end_hub: goal 3 0 [color=red]
 
 connection: start-waypoint1
+# connectionの重複 a-b, a-b OR a-b, b-a
 connection: waypoint1-waypoint2
+connection: waypoint2-waypoint1
 connection: waypoint2-goal

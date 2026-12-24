@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 class ParseError(Exception):
     """Report an error encountered while parsing a map."""
 
